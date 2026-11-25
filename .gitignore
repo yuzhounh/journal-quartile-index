@@ -63,5 +63,4 @@ next-env.d.ts
 
 /site/
 __pycache__/
-/src/data/editions/editions.json.gz
 /public/data/editions.json.gz
