@@ -1,0 +1,67 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+/.pages/
+/.netlify/
+/.firebase/
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# local env files
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+dist_pages/
+.landing-build/
+.netlify/
+.firebase/
+.wrangler/
+next-env.d.ts
+
+# journal data pipeline
+/data/raw/*
+!/data/raw/.gitkeep
+/data/cache/*
+!/data/cache/.gitkeep
+/src/data/journals.json
+/src/data/editions/editions.json
+/public/data/editions.json
+/public/data/editions.*.json.gz
+/public/data/editions-manifest.json
+/public/data/edition.*.json.gz
+/public/data/history.*.json.gz
+/src/data/summaries/manifest.json
+/src/data/summaries/shards/
+/tmp/
+
+.vercel
+
+/site/
+__pycache__/
+/src/data/editions/editions.json.gz
+/public/data/editions.json.gz
