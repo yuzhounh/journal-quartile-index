@@ -26,6 +26,8 @@ firestore.rules
 firestore.indexes.json
 
 # Regenerated from the unchanged canonical gzip inputs by prebuild.
+!src/data/editions/editions.json.gz
+!src/data/summaries/summaries.json.gz
 src/data/summaries/manifest.json
 src/data/summaries/shards
 public/data/editions-manifest.json
