@@ -3,6 +3,9 @@ import type {NextConfig} from 'next';
 const nextConfig: NextConfig = {
   experimental: {
     cpus: 2,
+    serverActions: {
+      allowedOrigins: ['journal-quartile-index.pages.dev'],
+    },
   },
   async headers() {
     return [
