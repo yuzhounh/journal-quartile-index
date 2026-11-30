@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge';
 import { ExternalLink, Mail, Github, Users, BookOpen, Search, Book, Heart, Bot, MessageSquare, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/i18n/provider';
 import { useEdition } from '@/contexts/EditionContext';
-import { getJcrReleaseYear } from '@/lib/edition-label';
 import { editionHasPartition } from '@/data/edition-utils';
 
 const repository = "yuzhounh/journal-quartile-index";
@@ -44,15 +43,6 @@ const linkDefs = [
     href: 'https://github.com/yuzhounh/aji-editions',
   },
 ] as const;
-
-function EditionDataRow({ label, status }: { label: string; status: string }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_10.75rem] items-baseline gap-x-3">
-      <span>{label}</span>
-      <span className="font-mono">— {status}</span>
-    </div>
-  );
-}
 
 const FeatureCard = ({ icon: Icon, title, description }: { icon: React.ElementType, title: string, description: string }) => (
     <Card>
@@ -175,10 +165,11 @@ export default function AboutPage() {
                       {isActive && <Badge variant="secondary">{t('edition.currentLabel')}</Badge>}
                     </div>
                     <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                      <EditionDataRow
-                        label={`${t('about.dataJcr')} ${getJcrReleaseYear(edition.impactFactorYear)}`}
-                        status={t('about.editionRelease', { date: edition.impactFactorReleaseDate })}
-                      />
+                      <p>
+                        <time dateTime={edition.impactFactorReleaseDate}>
+                          {t('about.editionRelease', { date: edition.impactFactorReleaseDate })}
+                        </time>
+                      </p>
                       {!hasPartition && <p>{t('edition.jcrOnlyNote')}</p>}
                     </div>
                   </button>

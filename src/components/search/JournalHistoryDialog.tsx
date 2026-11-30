@@ -56,6 +56,15 @@ function IfHistoryChart({
 }) {
   const { t } = useTranslation();
 
+  const [tapTooltip, setTapTooltip] = useState(false);
+  useEffect(() => {
+    const coarsePointer = window.matchMedia("(pointer: coarse)");
+    const update = () => setTapTooltip(coarsePointer.matches);
+    update();
+    coarsePointer.addEventListener("change", update);
+    return () => coarsePointer.removeEventListener("change", update);
+  }, []);
+
   const chartData = useMemo(
     () =>
       points.map((point) => ({
@@ -97,12 +106,13 @@ function IfHistoryChart({
           />
           <YAxis tickLine={false} axisLine={false} tickMargin={4} width={32} />
           <ChartTooltip
+            trigger={tapTooltip ? "click" : "hover"}
             content={
               <ChartTooltipContent
-                labelKey="jcrLabel"
-                formatter={(value, _name, item) => {
-                  const payload = item.payload as { display?: string };
-                  return payload.display ?? String(value);
+                hideLabel
+                formatter={(_value, _name, item) => {
+                  const point = item.payload as (typeof chartData)[number];
+                  return `${point.jcrLabel} · ${t("journal.impactFactor")} ${point.display}`;
                 }}
               />
             }
@@ -143,7 +153,7 @@ function IfHistoryChart({
           </Line>
         </LineChart>
       </ChartContainer>
-      <p className="text-xs text-muted-foreground">{t("journal.historyIfFootnote")}</p>
+      <p className="text-center text-xs text-muted-foreground">{t("journal.historyIfAxisLabel")}</p>
     </div>
   );
 }

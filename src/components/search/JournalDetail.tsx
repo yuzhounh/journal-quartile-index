@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import {
   ArrowLeft,
   BookOpen,
-  CalendarDays,
   Barcode,
   Globe,
   TrendingUp,
@@ -254,7 +253,6 @@ export default function JournalDetail({ journal, onBack, onJournalSelect, onCate
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <InfoItem icon={CalendarDays} label={t('journal.year')} value={journal.year} />
                     <InfoItem icon={Barcode} label="ISSN/EISSN" value={formatIssn(journal.issn)} />
                     <InfoItem icon={BookCopy} label={t('journal.review')} value={journal.review === '是' ? t('yes') : journal.review === '否' ? t('no') : t('stats.oa.unknown')} />
                     <InfoItem icon={BookMarked} label="Web of Science" value={journal.webOfScience} />

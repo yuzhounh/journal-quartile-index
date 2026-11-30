@@ -18,52 +18,6 @@ type EditionSwitcherProps = {
   compact?: boolean;
 };
 
-function EditionOption({
-  edition,
-  locale,
-  compact = false,
-  showSubtitle = true,
-}: {
-  edition: {
-    label: { zh: string; en: string };
-    impactFactorYear: number;
-  };
-  locale: "zh" | "en";
-  compact?: boolean;
-  showSubtitle?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col items-start",
-        compact ? "gap-0 leading-none" : "gap-0.5 leading-tight"
-      )}
-    >
-      <span
-        className={cn(
-          compact && !showSubtitle
-            ? "text-sm font-medium leading-none"
-            : compact
-              ? "text-xs font-medium"
-              : "font-medium"
-        )}
-      >
-        {locale === "zh" ? edition.label.zh : edition.label.en}
-      </span>
-      {showSubtitle && (
-        <span
-          className={cn(
-            "text-muted-foreground group-focus/edition:text-accent-foreground",
-            compact ? "text-[10px] leading-none" : "text-xs"
-          )}
-        >
-          {locale === "zh" ? "指标年度 " : "Metric year "}{edition.impactFactorYear}
-        </span>
-      )}
-    </div>
-  );
-}
-
 export default function EditionSwitcher({
   className,
   compact = false,
@@ -86,13 +40,8 @@ export default function EditionSwitcher({
         <CalendarRange className="h-4 w-4 shrink-0 text-muted-foreground" />
         <SelectValue asChild>
           {currentEdition ? (
-            <div className="flex min-w-0 flex-1 items-center overflow-hidden text-left">
-              <EditionOption
-                edition={currentEdition}
-                locale={locale}
-                compact
-                showSubtitle={false}
-              />
+            <div className="flex min-w-0 flex-1 items-center overflow-hidden text-left text-sm font-medium leading-none">
+              {currentEdition.label[locale]}
             </div>
           ) : (
             <span />
@@ -104,9 +53,9 @@ export default function EditionSwitcher({
           <SelectItem
             key={edition.id}
             value={edition.id}
-            className="group/edition pl-2 pr-2 [&>span:first-child]:hidden"
+            className="min-h-10 pl-2 pr-2 font-medium [@media(pointer:coarse)]:min-h-11 [&>span:first-child]:hidden"
           >
-            <EditionOption edition={edition} locale={locale} />
+            {edition.label[locale]}
           </SelectItem>
         ))}
       </SelectContent>

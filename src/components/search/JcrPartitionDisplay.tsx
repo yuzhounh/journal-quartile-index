@@ -38,15 +38,15 @@ export default function JcrPartitionDisplay({ journal, groups, onCategorySelect 
     <div className="overflow-x-auto" role="region" aria-label={t("journal.jcrPartition")} tabIndex={0}>
       <table className={cn("w-full table-fixed", compact ? "text-xs sm:text-sm" : "text-sm")}>
         <colgroup>
-          {compact && <col className="w-12 sm:w-20" />}
+          {compact && <col className="w-[4.5rem] sm:w-24" />}
           <col className={compact ? undefined : "w-1/2"} />
-          <col className={compact ? "w-[20%] sm:w-[17%]" : "w-[22%]"} />
-          <col className={compact ? "w-[24%] sm:w-[22%]" : "w-[28%]"} />
+          <col className={compact ? "w-[3.25rem] sm:w-24" : "w-[22%]"} />
+          <col className={compact ? "w-16 sm:w-28" : "w-[28%]"} />
         </colgroup>
         <thead className="border-b text-muted-foreground">
           <tr>
             {compact && (
-              <th scope="col" className={cn("pr-1 text-left font-medium", cellPadding)}>
+              <th scope="col" className={cn("whitespace-nowrap pr-1 text-left font-medium", cellPadding)}>
                 {t("journal.historyJcrColumn")}
               </th>
             )}
