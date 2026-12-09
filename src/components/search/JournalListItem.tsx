@@ -100,23 +100,23 @@ export default function JournalListItem({ journal, category, quartile, onClick, 
               />
             </div>
 
-            <div className="journal-list-metrics flex items-center gap-0 md:items-start md:gap-8 shrink-0 md:pl-4 md:border-l md:border-border/60">
+            <div className="journal-list-metrics flex items-center gap-0 md:items-start md:gap-10 shrink-0 md:pl-4">
                 <div className="flex flex-row items-center gap-2 w-[9.5rem] shrink-0 md:w-auto md:flex-col md:items-end md:gap-0 md:min-w-[72px]">
                     <p className="text-[10px] md:text-xs uppercase tracking-wide text-muted-foreground font-medium leading-none md:h-4 flex items-center whitespace-nowrap">{t('journal.impactFactor')}</p>
                     <div className="md:mt-1 h-7 flex items-center">
                         <p className="font-headline font-semibold text-base tabular-nums leading-none">{formatImpactFactor(journal.impactFactor)}</p>
                     </div>
                 </div>
-                {hasPartition && quartiles.length > 0 && (
-                <div className="flex flex-row items-center gap-2 md:flex-col md:items-end md:gap-0 md:min-w-[56px]">
+                <div className="flex flex-row items-center gap-2 md:flex-col md:items-end md:gap-0 md:w-[6.5rem]">
+                    {hasPartition && (
                     <p className="text-[10px] md:text-xs uppercase tracking-wide text-muted-foreground font-medium leading-none md:h-4 flex items-center whitespace-nowrap">{partitionShort}</p>
-                    <div className="md:mt-1 h-7 flex items-center">
-                        {quartiles.map(quartile => (
+                    )}
+                    <div className="md:mt-1 h-7 flex items-center gap-1">
+                        {hasPartition && quartiles.slice(0, 1).map(quartile => (
                           <Badge key={quartile} variant={getPartitionBadgeVariant(quartile ?? "")} className="text-sm px-2 py-0.5">{quartile}</Badge>
                         ))}
                     </div>
                 </div>
-                )}
             </div>
         </div>
       </CardContent>

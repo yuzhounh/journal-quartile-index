@@ -71,7 +71,7 @@
         "jcrDescription": "JCR Impact Factor quartile and rank by subject category.",
         "jcrCategory": "JCR category",
         "jcrQuartile": "Quartile",
-        "jcrRank": "Category rank",
+        "jcrRank": "Rank",
         "jcrMissingCategoryMetrics": "Quartiles or ranks are unavailable for some categories in this data source.",
         "browseCategoryQuartile": "{{category}} {{quartile}} journals"
     },

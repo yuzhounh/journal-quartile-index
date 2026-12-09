@@ -39,9 +39,9 @@ export default function JcrPartitionDisplay({ journal, groups, onCategorySelect 
       <table className={cn("w-full table-fixed", compact ? "text-xs sm:text-sm" : "text-sm")}>
         <colgroup>
           {compact && <col className="w-[4.5rem] sm:w-24" />}
-          <col className={compact ? undefined : "w-1/2"} />
-          <col className={compact ? "w-[3.25rem] sm:w-24" : "w-[22%]"} />
-          <col className={compact ? "w-16 sm:w-28" : "w-[28%]"} />
+          <col />
+          <col className={compact ? "w-[3.25rem] sm:w-24" : "w-[5.5rem]"} />
+          <col className={compact ? "w-16 sm:w-28" : "w-[6.5rem]"} />
         </colgroup>
         <thead className="border-b text-muted-foreground">
           <tr>
@@ -51,8 +51,8 @@ export default function JcrPartitionDisplay({ journal, groups, onCategorySelect 
               </th>
             )}
             <th scope="col" className={cn("text-left font-medium", cellPadding)}>{t("journal.jcrCategory")}</th>
-            <th id={quartileHeader} scope="col" className={cn("px-1 text-center font-medium", cellPadding)}>{t("journal.jcrQuartile")}</th>
-            <th id={rankHeader} scope="col" className={cn("text-right font-medium", cellPadding)}>{t("journal.jcrRank")}</th>
+            <th id={quartileHeader} scope="col" className={cn("whitespace-nowrap pl-4 text-right font-medium", cellPadding)}>{t("journal.jcrQuartile")}</th>
+            <th id={rankHeader} scope="col" className={cn("whitespace-nowrap pl-8 text-right font-medium", cellPadding)}>{t("journal.jcrRank")}</th>
           </tr>
         </thead>
         {sections.map(section => {
@@ -91,7 +91,7 @@ export default function JcrPartitionDisplay({ journal, groups, onCategorySelect 
                         ) : displayName}
                       </th>
                     )}
-                    <td headers={headers + " " + quartileHeader} className={cn("px-1 text-center", !onCategorySelect && cellPadding)}>
+                    <td headers={headers + " " + quartileHeader} className={cn("pl-4 text-right", !onCategorySelect && cellPadding)}>
                       {quartile && onCategorySelect ? (
                         <button type="button" onClick={() => onCategorySelect(name, quartile)}
                           aria-label={t("journal.browseCategoryQuartile", { category: displayName, quartile })}
@@ -100,7 +100,7 @@ export default function JcrPartitionDisplay({ journal, groups, onCategorySelect 
                         </button>
                       ) : quartile ? <Badge variant={variants[quartile]}>{quartile}</Badge> : "—"}
                     </td>
-                    <td headers={headers + " " + rankHeader} className={cn("text-right font-mono whitespace-nowrap", cellPadding)}>{rank ?? "—"}</td>
+                    <td headers={headers + " " + rankHeader} className={cn("pl-8 text-right font-mono whitespace-nowrap", cellPadding)}>{rank ?? "—"}</td>
                   </tr>
                 ));
               })}

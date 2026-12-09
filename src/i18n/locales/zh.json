@@ -71,7 +71,7 @@
         "jcrDescription": "各学科的 JCR 影响因子分区与排名。",
         "jcrCategory": "JCR 学科",
         "jcrQuartile": "分区",
-        "jcrRank": "学科排名",
+        "jcrRank": "排名",
         "jcrMissingCategoryMetrics": "部分学科的分区或排名在当前数据源中不可用。",
         "browseCategoryQuartile": "浏览 {{category}} {{quartile}} 期刊"
     },
