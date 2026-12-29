@@ -133,12 +133,8 @@ function StatsBody({ journals, category, quartile }: Pick<CategoryStatsProps, "j
   ];
 
   return (
-    <CardContent className="space-y-6 pt-0">
-      <div className="text-center">
-        <p className="text-base text-muted-foreground">{t("stats.totalJournals")}</p>
-        <p className="text-4xl font-bold tabular-nums">{journals.length}</p>
-      </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-x-8">
+    <CardContent className="px-4 pb-4 pt-0">
+      <div className="grid grid-cols-1 gap-5 border-t pt-4 md:grid-cols-2 md:gap-x-8">
         {blocks.map(({ title, data, total, note }) => (
           <section key={title} className="flex min-w-0 flex-col gap-3">
             <div className="space-y-2">
@@ -180,6 +176,7 @@ export default function CategoryStats({ journals, category, quartile, collapsibl
       <Card>
         <CardHeader>
           <CardTitle className="text-xl font-headline">{t('stats.title')}</CardTitle>
+          <p className="text-sm tabular-nums text-muted-foreground">{summaryParts.join(" · ")}</p>
         </CardHeader>
         <StatsBody journals={journals} category={category} quartile={quartile} />
       </Card>
@@ -188,19 +185,16 @@ export default function CategoryStats({ journals, category, quartile, collapsibl
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <CardTitle className="text-lg font-headline">{t('stats.title')}</CardTitle>
-              {!open && (
-                <p className="mt-1 text-sm text-muted-foreground truncate">
-                  {summaryParts.join(" · ")}
-                </p>
-              )}
+      <Card className="border shadow-none ring-0">
+        <CardHeader className="px-3 py-2 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+              <CardTitle className="sr-only">{t('stats.title')}</CardTitle>
+              <p role="status" className="font-semibold tabular-nums">{summaryParts[0]}</p>
+              <p className="text-sm tabular-nums text-muted-foreground">{summaryParts[1]}</p>
             </div>
             <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="shrink-0 gap-1.5 text-muted-foreground">
+              <Button variant="ghost" size="sm" className="ml-auto h-10 shrink-0 gap-1.5 px-2 text-muted-foreground">
                 {open ? t('stats.collapse') : t('stats.expand')}
                 <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
               </Button>

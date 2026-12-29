@@ -14,9 +14,14 @@ export function sanitizeCsvFilename(name: string): string {
   return sanitized || "journal-list";
 }
 
+export function journalCsvFilename(name: string, editionLabel: string): string {
+  return sanitizeCsvFilename(editionLabel) + "-" + sanitizeCsvFilename(name) + ".csv";
+}
+
 /** Strip export prefixes so re-import restores the original list name. */
-export function deriveListNameFromFilename(filename: string): string {
+export function deriveListNameFromFilename(filename: string, hasEdition = false): string {
   let name = filename.replace(/\.csv$/i, "").replace(/_/g, " ").trim();
+  if (hasEdition) name = name.replace(/^JCR \d{4}-/, "");
   if (name.startsWith("Selected-")) {
     name = name.slice("Selected-".length);
   }
@@ -81,6 +86,7 @@ export function formatOpenAccessForExport(value: string, locale: Locale): string
 type ExportOptions = {
   hasPartition: boolean;
   partitionHeader: string;
+  editionLabel: string;
   includeListName?: boolean;
   listName?: string;
   locale: Locale;
@@ -97,6 +103,7 @@ export function buildJournalExportHeaders(options: ExportOptions): string[] {
       ]
     : ["Journal Name", "ISSN/EISSN", "Impact Factor", "Open Access"];
 
+  dataHeaders.push("JCR Edition");
   return options.includeListName
     ? [LIST_NAME_COLUMN, ...dataHeaders]
     : dataHeaders;
@@ -121,6 +128,7 @@ export function buildJournalExportRow(
         formatOpenAccessForExport(journal.openAccess, options.locale),
       ];
 
+  dataRow.push(options.editionLabel);
   return options.includeListName
     ? [options.listName ?? "", ...dataRow]
     : dataRow;

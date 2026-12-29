@@ -14,9 +14,7 @@ import { Button } from "@/components/ui/button";
 import {
   ArrowLeft,
   BookOpen,
-  Barcode,
   Globe,
-  TrendingUp,
   BookMarked,
   Award,
   DollarSign,
@@ -73,13 +71,13 @@ const formatImpactFactor = (factor: number | string) => {
 const InfoItem = ({ icon: Icon, label, value, isOA }: { icon: React.ElementType, label: string, value: React.ReactNode, isOA?: boolean }) => {
     const { t } = useTranslation();
     return (
-        <div className="flex items-start">
-            <Icon className="h-5 w-5 text-accent mr-3 mt-1 shrink-0" />
-            <div>
+        <div className="flex min-w-0 items-start gap-2">
+            <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
                 <p className="text-sm font-medium text-muted-foreground">{label}</p>
                 <div className="flex items-center gap-2">
-                    <div className="text-base font-semibold">{value || "-"}</div>
-                    {isOA && <Badge variant="openAccess">{t('journal.oa')}</Badge>}
+                    {isOA ? <Badge variant="openAccess">{t('journal.oa')}</Badge> :
+                      <div className="font-medium [overflow-wrap:anywhere]">{value || "—"}</div>}
                 </div>
             </div>
         </div>
@@ -92,14 +90,14 @@ const ApcInfoItem = ({ journalName }: { journalName: string }) => {
 
     return (
         <div className="flex items-start">
-            <DollarSign className="h-5 w-5 text-accent mr-3 mt-1 shrink-0" />
+            <DollarSign aria-hidden="true" className="mr-2 mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             <div>
                 <p className="text-sm font-medium text-muted-foreground">{t('journal.apc')}</p>
                  <a 
                     href={searchUrl} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="text-base font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                    className="inline-flex min-h-10 items-center gap-1 font-medium text-primary hover:underline"
                 >
                     {t('journal.googleSearch')} <Search className="h-4 w-4"/>
                 </a>
@@ -189,32 +187,30 @@ export default function JournalDetail({ journal, onBack, onJournalSelect, onCate
 
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300">
-      <div className="flex items-center gap-4">
+    <div className="space-y-4 animate-in fade-in-50 duration-300">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button 
           variant="outline" 
-          size="icon" 
+          size="icon"
+          className="shrink-0"
           onClick={onBack} 
           aria-label={t('journal.back')}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="flex min-w-0 flex-1 items-center gap-3 justify-between">
-          <h2 ref={headingRef} tabIndex={-1} className="font-headline text-2xl md:text-3xl font-bold tracking-tight min-w-0">
-            {getJournalDisplayName(journal)}
-          </h2>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {showHistoryButton && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-10 px-2.5"
                 aria-label={t("journal.viewHistory")}
                 title={t("journal.viewHistory")}
                 onClick={() => setIsHistoryOpen(true)}
               >
-                <LineChart className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">{t("journal.viewHistory")}</span>
+                <LineChart className="h-4 w-4" />
+                <span className="hidden min-[360px]:inline">{t("journal.viewHistory")}</span>
               </Button>
             )}
             <Button
@@ -222,6 +218,7 @@ export default function JournalDetail({ journal, onBack, onJournalSelect, onCate
               size="icon"
               onClick={handleFavoriteClick}
               disabled={!!user && isFavoriteLoading}
+              aria-pressed={isFavorited}
               aria-label={t('journal.favorite')}
             >
               <Heart className={`h-5 w-5 ${user && isFavorited ? "fill-current" : ""}`} />
@@ -234,6 +231,21 @@ export default function JournalDetail({ journal, onBack, onJournalSelect, onCate
               />
             )}
           </div>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-6">
+        <div className="min-w-0 flex-1">
+          <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-24 font-headline text-2xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere] md:text-3xl">
+            {getJournalDisplayName(journal)}
+          </h2>
+          <p className="mt-2 flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+            <span>ISSN / EISSN</span>
+            <span className="font-code tabular-nums [overflow-wrap:anywhere]">{formatIssn(journal.issn)}</span>
+          </p>
+        </div>
+        <div className="flex shrink-0 items-baseline gap-2 sm:flex-col sm:items-end sm:gap-1 sm:border-l sm:pl-6">
+          <span className="text-sm text-muted-foreground">{t("journal.impactFactor")}</span>
+          <strong className="font-headline text-2xl leading-tight tabular-nums sm:text-3xl">{formatImpactFactor(journal.impactFactor) || "—"}</strong>
         </div>
       </div>
 
@@ -243,50 +255,47 @@ export default function JournalDetail({ journal, onBack, onJournalSelect, onCate
         onOpenChange={setIsHistoryOpen}
       />
 
-      <div className="space-y-6">
-        <div className={`grid grid-cols-1 ${hasPartition ? "journal-detail-grid lg:grid-cols-3" : ""} gap-6`}>
-            <Card className={hasPartition ? "lg:col-span-1" : ""}>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-xl font-headline">
-                        <BookOpen className="text-primary"/>
+      <div className="space-y-4">
+        <div className={hasPartition ? "journal-detail-grid" : ""}>
+            {hasPartition && (
+              <Card className="min-w-0 border shadow-none ring-0">
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="flex items-center gap-2 font-headline text-lg">
+                    <Award className="h-5 w-5 text-primary"/>
+                    {partition}
+                  </CardTitle>
+                  <CardDescription className="sr-only">{description}</CardDescription>
+                </CardHeader>
+                <CardContent className="px-3 pb-4 sm:px-4">
+                  <JcrPartitionDisplay journal={journal} onCategorySelect={onCategorySelect} />
+                </CardContent>
+              </Card>
+            )}
+            <Card className="min-w-0 border shadow-none ring-0">
+                <CardHeader className="p-4 pb-3">
+                    <CardTitle className="flex items-center gap-2 text-lg font-headline">
+                        <BookOpen className="h-5 w-5 text-primary"/>
                         {t('journal.basicInfo')}
                     </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                    <InfoItem icon={Barcode} label="ISSN/EISSN" value={formatIssn(journal.issn)} />
+                <CardContent className="grid grid-cols-2 gap-4 px-4 pb-4 md:grid-cols-1">
                     <InfoItem icon={BookCopy} label={t('journal.review')} value={journal.review === '是' ? t('yes') : journal.review === '否' ? t('no') : t('stats.oa.unknown')} />
                     <InfoItem icon={BookMarked} label="Web of Science" value={journal.webOfScience} />
-                    <InfoItem icon={TrendingUp} label={t('journal.impactFactor')} value={formatImpactFactor(journal.impactFactor)} />
                     <InfoItem icon={Globe} label={t('journal.openAccess')} value={journal.openAccess === '是' ? t('yes') : journal.openAccess === '否' ? t('no') : t('stats.oa.unknown')} isOA={journal.openAccess === '是'} />
                     {journal.openAccess === '是' && <ApcInfoItem journalName={getJournalDisplayName(journal)} />}
                 </CardContent>
             </Card>
-            
-            {hasPartition && (
-            <Card className="journal-detail-partition lg:col-span-2">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-xl font-headline">
-                        <Award className="text-primary"/>
-                        {partition}
-                    </CardTitle>
-                    <CardDescription>{description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <JcrPartitionDisplay journal={journal} onCategorySelect={onCategorySelect} />
-                </CardContent>
-            </Card>
-            )}
         </div>
         
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xl font-headline">
-                    <Bot className="text-primary"/>
+        <Card className="border shadow-none ring-0">
+            <CardHeader className="p-4">
+                <CardTitle className="flex items-center gap-2 text-lg font-headline">
+                    <Bot className="h-5 w-5 text-primary"/>
                     {t('journal.aiSummary')}
                 </CardTitle>
-                <CardDescription className="pt-2">{t('journal.aiDisclaimer')}</CardDescription>
+                <CardDescription>{t('journal.aiDisclaimer')}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pb-4 [overflow-wrap:anywhere]">
                 {isLoading && !summaryInfo && (
                   <div className="space-y-4">
                       <Skeleton className="h-4 w-3/4" />
@@ -301,23 +310,21 @@ export default function JournalDetail({ journal, onBack, onJournalSelect, onCate
             </CardContent>
         </Card>
 
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xl font-headline">
-                    <BookCopy className="text-primary"/>
+        <section className="space-y-3 pt-2">
+            <div className="space-y-1">
+                <CardTitle className="flex items-center gap-2 text-lg font-headline">
+                    <BookCopy className="h-5 w-5 text-primary"/>
                     {t('journal.relatedJournals')}
                 </CardTitle>
                 <CardDescription>{t('journal.relatedDisclaimer')}</CardDescription>
-            </CardHeader>
-            <CardContent>
+            </div>
                 <RelatedJournals
                     relatedJournals={summaryInfo?.relatedJournals ?? null}
                     isLoading={isLoading && !summaryInfo}
                     error={error}
                     onJournalSelect={onJournalSelect}
                 />
-            </CardContent>
-        </Card>
+        </section>
       </div>
     </div>
   );

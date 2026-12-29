@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repository = 'journal-quartile-index';
-const origin = 'https://' + repository + '.vercel.app';
+const origin = 'https://' + repository + '.pages.dev';
 const output = join(root, 'dist_pages');
 const staging = join(root, '.landing-build');
 for (const path of [output, staging]) {

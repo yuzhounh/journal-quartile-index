@@ -13,15 +13,7 @@ import {
   Card,
   CardContent,
 } from "@/components/ui/card";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import JournalPagination from "./JournalPagination";
 import {
   Sheet,
   SheetContent,
@@ -47,8 +39,7 @@ import { useCollection, WithId } from "@/firebase/firestore/use-collection";
 import { collection, query, getDocs, where, orderBy } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import LoginDialog from "../auth/LoginDialog";
-import JournalListItem from "./JournalListItem";
-import { useIsMobile } from "@/hooks/use-mobile";
+import JournalListItem, { JournalResults } from "./JournalListItem";
 import { Checkbox } from "../ui/checkbox";
 import AddToFavoritesDialog from "../favorites/AddToFavoritesDialog";
 import {
@@ -69,108 +60,13 @@ import { editionHasPartition } from "@/data/edition-utils";
 import { getPrimaryIssn } from "@/lib/issn";
 import { ChunkedWriteBatch } from "@/lib/firestore-batch";
 import { triggerCsvDownload } from "@/lib/csv-download";
-import { buildJournalExportTable, sanitizeCsvFilename } from "@/lib/favorites-csv";
+import { buildJournalExportTable, journalCsvFilename } from "@/lib/favorites-csv";
 import EditionSwitcher from "@/components/edition/EditionSwitcher";
 import ShareListDialog from "../favorites/ShareListDialog";
 import { getEditionDisplayLabel } from "@/lib/edition-label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const JOURNALS_PER_PAGE = 20;
-
-// Helper function to generate pagination items
-const getPaginationItems = (
-  currentPage: number,
-  totalPages: number,
-  onPageChange: (page: number) => void,
-  isMobile: boolean = false
-) => {
-  const range = (start: number, end: number) => {
-    if (start > end) return [];
-    const length = end - start + 1;
-    return Array.from({ length }, (_, i) => start + i);
-  };
-
-  const renderPage = (pageNumber: number) => (
-    <PaginationItem key={pageNumber}>
-      <PaginationLink
-        href="#"
-        onClick={(e) => {
-          e.preventDefault();
-          onPageChange(pageNumber);
-        }}
-        isActive={currentPage === pageNumber}
-      >
-        {pageNumber}
-      </PaginationLink>
-    </PaginationItem>
-  );
-
-  if (isMobile) {
-    if (totalPages <= 5) {
-      return range(1, totalPages).map(p => renderPage(p));
-    }
-    let startPage = Math.max(1, currentPage - 2);
-    let endPage = Math.min(totalPages, currentPage + 2);
-    if (currentPage <= 2) {
-      startPage = 1;
-      endPage = 5;
-    }
-    if (currentPage > totalPages - 3) {
-      startPage = totalPages - 4;
-      endPage = totalPages;
-    }
-    return range(startPage, endPage).map(p => renderPage(p));
-  }
-  
-  const pages: React.ReactNode[] = [];
-  const pageLimit = 3; 
-  const middleLimit = 7; 
-
-  const renderEllipsis = (key: string) => (
-    <PaginationItem key={key}>
-      <PaginationEllipsis />
-    </PaginationItem>
-  );
-
-  if (totalPages <= 2 * pageLimit + middleLimit - 2) {
-    return range(1, totalPages).map((p) => renderPage(p));
-  }
-
-  // Start pages
-  pages.push(...range(1, pageLimit).map((p) => renderPage(p)));
-
-  // Ellipsis or middle pages
-  const middleStart = Math.max(pageLimit + 1, currentPage - Math.floor((middleLimit - 1) / 2));
-  const middleEnd = Math.min(totalPages - pageLimit, currentPage + Math.floor((middleLimit - 1) / 2));
-
-  if (middleStart > pageLimit + 1) {
-    pages.push(renderEllipsis("start-ellipsis"));
-  }
-
-  pages.push(...range(middleStart, middleEnd).map((p) => renderPage(p)));
-  
-  if (middleEnd < totalPages - pageLimit) {
-     pages.push(renderEllipsis("end-ellipsis"));
-  }
-
-  // End pages
-  pages.push(...range(totalPages - pageLimit + 1, totalPages).map((p) => renderPage(p)));
-
-  // De-duplicate pages
-  const pageKeys = new Set();
-  const uniquePages = pages.filter(item => {
-    if (React.isValidElement(item)) {
-        if (!pageKeys.has(item.key)) {
-            pageKeys.add(item.key);
-            return true;
-        }
-    }
-    return false;
-  });
-
-  return uniquePages;
-};
-
 
 function getBestRankShare(assignments: JcrCategory[]): number {
   let best = Infinity;
@@ -190,12 +86,12 @@ type FavoriteJournalEntry = {
 
 export default function CategoryPage() {
   const { journals, currentEditionId, currentEdition } = useEdition();
-  const { exportPartitionHeader, hasPartition } = usePartitionTerminology();
+  const { exportPartitionHeader, hasPartition, editionLabel } = usePartitionTerminology();
   const [categorySelection, setCategorySelection] = useState<{ name: string; quartile?: JcrQuartile } | null>(null);
   const selectedCategory = categorySelection?.name;
   const selectedQuartile = categorySelection?.quartile;
   const categoryHeadingRef = React.useRef<HTMLHeadingElement>(null);
-  const listScroll = React.useRef<{ editionId: string; top: number; returning: boolean } | null>(null);
+  const listScroll = React.useRef<{ editionId: string; top: number; journalId: string; returning: boolean } | null>(null);
   const [journalHistory, setJournalHistory] = useState<Journal[]>([]);
   const [selectedJournalList, setSelectedJournalList] = useState<WithId<JournalList> | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -203,10 +99,15 @@ export default function CategoryPage() {
   const { user, firestore } = useFirebase();
   const { t, locale } = useTranslation();
   
-  const [preservedSearchTerm, setPreservedSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  React.useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 820px)");
+    const onChange = () => { if (desktop.matches) setMobileMenuOpen(false); };
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, []);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
-  const isMobile = useIsMobile();
   
   // Batch edit state
   const [isEditing, setIsEditing] = useState(false);
@@ -241,6 +142,8 @@ export default function CategoryPage() {
   React.useEffect(() => {
     if (prevEditionIdRef.current === currentEditionId) return;
     prevEditionIdRef.current = currentEditionId;
+    listScroll.current = null;
+    if (view === "search") window.scrollTo(0, 0);
 
     setIsEditing(false);
     setSelectedJournals(new Set());
@@ -259,7 +162,7 @@ export default function CategoryPage() {
         ? prev
         : null
     );
-  }, [currentEditionId, currentEdition, journalMap, categories]);
+  }, [currentEditionId, currentEdition, journalMap, categories, view]);
 
   const selectedJournal = useMemo(() => {
     if (journalHistory.length === 0) return null;
@@ -269,12 +172,19 @@ export default function CategoryPage() {
 
   React.useLayoutEffect(() => {
     if (selectedJournal || !listScroll.current?.returning) return;
-    const { editionId, top } = listScroll.current;
+    const { editionId, top, journalId } = listScroll.current;
     listScroll.current = null;
     if (editionId !== currentEditionId) return;
 
     // Restore after the list and its responsive statistics have remounted.
-    const frame = requestAnimationFrame(() => window.scrollTo(0, top));
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo(0, top);
+      const link = document.querySelector<HTMLButtonElement>('[data-journal-id="' + CSS.escape(journalId) + '"]');
+      link?.focus({ preventScroll: true });
+      if (link && (link.getBoundingClientRect().top < 64 || link.getBoundingClientRect().bottom > window.innerHeight)) {
+        link.scrollIntoView({ block: "center" });
+      }
+    });
     return () => cancelAnimationFrame(frame);
   }, [selectedJournal, currentEditionId]);
 
@@ -372,15 +282,14 @@ export default function CategoryPage() {
     setSelectedJournals(new Set());
   }
 
-  const handleJournalSelect = (journal: Journal, searchTerm: string = "") => {
-    if (view === 'search') {
-      setPreservedSearchTerm(searchTerm);
-    }
+  const handleJournalSelect = (journal: Journal) => {
     if (isEditing) {
         handleSelectionChange(getPrimaryIssn(journal.issn), !selectedJournals.has(getPrimaryIssn(journal.issn)));
     } else {
-        listScroll.current = view === "search" ? null
-          : { editionId: currentEditionId, top: window.scrollY, returning: false };
+        listScroll.current = {
+          editionId: currentEditionId, top: window.scrollY,
+          journalId: getPrimaryIssn(journal.issn), returning: false,
+        };
         setJournalHistory([journal]);
     }
   };
@@ -425,7 +334,9 @@ export default function CategoryPage() {
     setCategorySelection(null);
     setJournalHistory([]);
     setSelectedJournalList(null);
-    setPreservedSearchTerm("");
+    listScroll.current = null;
+    setSearchTerm("");
+    setCurrentPage(1);
     setMobileMenuOpen(false);
     setIsEditing(false);
     setSelectedJournals(new Set());
@@ -439,17 +350,15 @@ export default function CategoryPage() {
 
     if (journalsForExport.length === 0) return;
 
-    let filename = "journal-list.csv";
-    if (selectedJournalList) {
-      const baseName = sanitizeCsvFilename(selectedJournalList.name);
-      filename = `${isExportingSelection ? "Selected-" : ""}${baseName}.csv`;
-    } else if (selectedCategory) {
-      filename = `${isExportingSelection ? 'Selected-' : ''}Category-${sanitizeCsvFilename(selectedCategory)}${selectedQuartile ? '-' + selectedQuartile : ''}.csv`;
-    }
+    const name = selectedJournalList?.name ?? (selectedCategory
+      ? ["Category", selectedCategory, selectedQuartile].filter(Boolean).join("-")
+      : "journal-list");
+    const filename = journalCsvFilename((isExportingSelection ? "Selected-" : "") + name, editionLabel);
 
     const exportTable = buildJournalExportTable(journalsForExport, {
       hasPartition,
       partitionHeader: exportPartitionHeader,
+      editionLabel,
       includeListName: !!selectedJournalList,
       listName: selectedJournalList?.name,
       locale,
@@ -569,97 +478,18 @@ export default function CategoryPage() {
       ? "indeterminate"
       : false;
 
-  const renderPagination = () => {
-    if (totalPages <= 1) return null;
-
-    return (
-      <Pagination className="mt-8">
-        {isMobile ? (
-          <div className="w-full flex flex-col items-center gap-2">
-              <p className="text-sm text-muted-foreground">
-              {t('pagination.total')} {totalPages} {t('pagination.pages')}
-            </p>
-            <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                      href="#"
-                      onClick={(e) => { e.preventDefault(); handlePageChange(currentPage - 1); }}
-                      aria-disabled={currentPage === 1}
-                      className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
-                  >
-                      {t('pagination.previous')}
-                  </PaginationPrevious>
-                </PaginationItem>
-                {getPaginationItems(currentPage, totalPages, handlePageChange, true)}
-                <PaginationItem>
-                  <PaginationNext
-                      href="#"
-                      onClick={(e) => { e.preventDefault(); handlePageChange(currentPage + 1); }}
-                      aria-disabled={currentPage === totalPages}
-                      className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
-                  >
-                      {t('pagination.next')}
-                  </PaginationNext>
-                </PaginationItem>
-            </PaginationContent>
-          </div>
-        ) : (
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handlePageChange(currentPage - 1);
-                }}
-                aria-disabled={currentPage === 1}
-                className={
-                  currentPage === 1
-                    ? "pointer-events-none opacity-50"
-                    : ""
-                }
-              >
-                {t('pagination.previous')}
-              </PaginationPrevious>
-            </PaginationItem>
-
-            {getPaginationItems(currentPage, totalPages, handlePageChange)}
-
-            <PaginationItem>
-              <PaginationNext
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handlePageChange(currentPage + 1);
-                }}
-                aria-disabled={currentPage === totalPages}
-                className={
-                  currentPage === totalPages
-                    ? "pointer-events-none opacity-50"
-                    : ""
-                }
-              >
-                {t('pagination.next')}
-              </PaginationNext>
-            </PaginationItem>
-          </PaginationContent>
-        )}
-      </Pagination>
-    );
-  }
-
   const renderListHeader = () => {
     return (
-        <div className="flex items-center gap-4 mb-6">
-            <Button variant="outline" size="icon" onClick={handleBackToList}>
+        <div className="mb-4 flex items-start gap-3">
+            <Button variant="outline" size="icon" className="shrink-0" onClick={handleBackToList} aria-label={t("journal.back")}>
                 <ArrowLeft className="h-4 w-4" />
             </Button>
-            <div className="flex items-center gap-2 flex-grow">
-                <Folder className="h-6 w-6 text-primary" />
+            <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2">
+                {selectedJournalList && <Folder aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />}
                 <h2
                   ref={selectedCategory ? categoryHeadingRef : undefined}
                   tabIndex={selectedCategory ? -1 : undefined}
-                  className="font-headline text-2xl md:text-3xl font-bold tracking-tight"
+                  className="min-w-0 scroll-mt-24 font-headline text-xl font-bold leading-snug tracking-tight [overflow-wrap:anywhere] md:text-2xl"
                 >
                   {selectedJournalList?.name || (selectedCategory && getMajorCategoryName(selectedCategory, locale))}
                   {selectedQuartile && " · " + selectedQuartile}
@@ -678,7 +508,7 @@ export default function CategoryPage() {
     if (!canShowListActions && !canShare) return null;
 
     return (
-      <div className="flex flex-wrap items-center justify-end gap-4 mb-6">
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2 [&_button>svg]:mr-0">
           {canShowListActions && isEditing && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mr-auto">
                   <div className="flex items-center gap-2">
@@ -728,7 +558,17 @@ export default function CategoryPage() {
   const renderContent = () => {
     switch (view) {
       case "search":
-        return <SearchPage journals={journals} onJournalSelect={handleJournalSelect} initialSearchTerm={preservedSearchTerm} />;
+        return (
+          <SearchPage
+            key={currentEditionId}
+            journals={journals}
+            onJournalSelect={handleJournalSelect}
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            currentPage={currentPage}
+            setCurrentPage={setCurrentPage}
+          />
+        );
       case "favorites":
       case "categories":
         if (selectedJournalList || selectedCategory) {
@@ -744,12 +584,12 @@ export default function CategoryPage() {
                   </AlertDescription>
                 </Alert>
               )}
-              <div className="mb-6">
-                <CategoryStats journals={journalsToDisplay} category={selectedCategory} quartile={selectedQuartile} collapsible defaultOpen={true} />
+              <div className="mb-3">
+                <CategoryStats journals={journalsToDisplay} category={selectedCategory} quartile={selectedQuartile} collapsible defaultOpen={false} />
               </div>
               {renderActionToolbar()}
               {paginatedJournals.length > 0 ? (
-                <div className="space-y-2">
+                <JournalResults>
                   {paginatedJournals.map((journal) => {
                     const journalId = getPrimaryIssn(journal.issn);
                     return (
@@ -765,7 +605,7 @@ export default function CategoryPage() {
                         />
                     );
                   })}
-                </div>
+                </JournalResults>
               ) : (
                 <div className="text-center py-10">
                   <p className="text-muted-foreground">
@@ -777,7 +617,7 @@ export default function CategoryPage() {
                   </p>
                 </div>
               )}
-              {renderPagination()}
+              <JournalPagination page={currentPage} total={totalPages} onChange={handlePageChange} />
             </div>
           );
         }
@@ -794,8 +634,8 @@ export default function CategoryPage() {
                 />;
         } else { // categories
           return (
-            <div className="animate-in fade-in-50 duration-300 space-y-8">
-              <CategoryStats journals={journals} collapsible defaultOpen={true} />
+            <div className="animate-in fade-in-50 duration-300 space-y-5">
+              <CategoryStats journals={journals} collapsible defaultOpen={false} />
               {hasPartition ? (
                 <>
                   <CategoryBrowse
@@ -831,15 +671,16 @@ export default function CategoryPage() {
         <Button
           key={id}
           onClick={() => handleViewChange(id)}
+          aria-current={view === id ? "page" : undefined}
           variant="ghost"
           className={cn(
-            "w-full justify-start text-base py-2.5 px-3 rounded-lg transition-colors",
+            "h-11 w-full justify-start gap-3 rounded-lg px-3 text-base transition-colors",
             view === id
               ? "bg-muted font-semibold text-primary"
               : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
           )}
         >
-          <Icon className="mr-3 h-5 w-5" />
+          <Icon aria-hidden="true" className="shrink-0" />
           {t(labelKey)}
         </Button>
       ))}
@@ -847,19 +688,21 @@ export default function CategoryPage() {
   );
 
   const desktopNavItems = (
-    <nav className="hidden min-[820px]:flex items-center p-1 bg-muted/80 rounded-lg ring-1 ring-border/40">
-      {navViewItems.map(({ id, labelKey }) => (
+    <nav className="hidden min-[820px]:flex items-center gap-2">
+      {navViewItems.map(({ id, labelKey, icon: Icon }) => (
         <button
           key={id}
           type="button"
           onClick={() => handleViewChange(id)}
+          aria-current={view === id ? "page" : undefined}
           className={cn(
-            "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+            "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
             view === id
-              ? "bg-background text-foreground shadow-sm ring-1 ring-border/50"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-primary/10 font-semibold text-primary"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
           )}
         >
+          <Icon aria-hidden="true" className="hidden h-4 w-4 min-[900px]:block" />
           {t(labelKey)}
         </button>
       ))}
@@ -982,21 +825,19 @@ export default function CategoryPage() {
       <div className="page-shell flex min-h-screen flex-col">
         <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 shadow-sm">
           <div className="flex h-16 items-center justify-between">
-            <div className="flex items-center gap-4 sm:gap-6">
-              <Link href="/" className="flex items-center">
+            <div className="flex min-w-0 items-center gap-4">
+              <Link href="/" aria-label="JQI" className="flex items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring max-[359px]:[&>span>span:last-child]:hidden">
                 <AjiLogo />
               </Link>
               {desktopNavItems}
             </div>
 
-            <div className="flex items-center justify-end gap-2">
-              <div className="hidden min-[820px]:block">
-                <EditionSwitcher />
-              </div>
+            <div className="flex shrink-0 items-center justify-end gap-2">
+              <EditionSwitcher className="w-[106px] gap-1 px-1.5 [&>svg:first-child]:hidden min-[370px]:w-[132px] min-[370px]:[&>svg:first-child]:block min-[820px]:w-[158px]" />
               <UserAvatar onLoginClick={() => setIsLoginDialogOpen(true)} />
               <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="outline" size="icon" className="min-[820px]:hidden" aria-label="打开菜单">
+                  <Button variant="outline" size="icon" className="min-[820px]:hidden" aria-label={t("nav.openMenu")}>
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
@@ -1007,25 +848,25 @@ export default function CategoryPage() {
                         <AjiLogo />
                       </SheetTitle>
                       <SheetClose asChild>
-                        <Button variant="outline" size="icon" aria-label="关闭菜单">
+                        <Button variant="outline" size="icon" aria-label={t("nav.closeMenu")}>
                           <X className="h-5 w-5" />
                         </Button>
                       </SheetClose>
                       <SheetDescription className="sr-only">
-                        Main navigation menu
+                        {t("nav.navigation")}
                       </SheetDescription>
                     </SheetHeader>
 
                     {/* Edition Switcher */}
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-medium text-muted-foreground">数据版本</span>
+                      <span className="text-xs font-medium text-muted-foreground">{t("nav.edition")}</span>
                       <EditionSwitcher className="w-full" />
                     </div>
 
                     {/* Navigation Items */}
                     <div className="flex flex-col gap-1.5 pt-1">
-                      <span className="text-xs font-medium text-muted-foreground">页面导航</span>
-                      <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-muted-foreground">{t("nav.navigation")}</span>
+                      <div className="flex flex-col gap-2">
                         {navItems}
                       </div>
                     </div>
@@ -1036,7 +877,7 @@ export default function CategoryPage() {
           </div>
         </header>
         <div className="flex-grow pb-24">
-          <div className="py-8 md:py-10">
+          <div className="py-5 md:py-6">
               {selectedJournal ? (
                 <JournalDetail
                   key={`${currentEditionId}-${getPrimaryIssn(selectedJournal.issn)}`}

@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
+import { Search } from "lucide-react";
 import { useTranslation } from "@/i18n/provider";
 import { usePartitionTerminology } from "@/hooks/use-partition-terminology";
 import { getMajorCategoryName } from "@/i18n/categories";
-import { getCategoryMeta } from "@/lib/category-meta";
-import { cn } from "@/lib/utils";
 
 interface CategoryBrowseProps {
   categories: [string, number][];
@@ -25,53 +23,40 @@ export default function CategoryBrowse({ categories, onCategorySelect }: Categor
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300">
-      <div className="space-y-2">
-        <h2 className="font-headline text-2xl md:text-3xl font-bold tracking-tight">
-          {t("categories.browseTitle")}
-        </h2>
-        <p className="text-muted-foreground">{browseSubtitle}</p>
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="space-y-1">
+          <h2 className="font-headline text-2xl font-bold tracking-tight">
+            {t("categories.browseTitle")}
+          </h2>
+          <p className="text-sm text-muted-foreground">{browseSubtitle}</p>
+        </div>
+        <div className="relative md:w-72 md:shrink-0">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input type="search" value={query} onChange={event => setQuery(event.target.value)}
+            placeholder={t("categories.filterPlaceholder")} aria-label={t("categories.filterPlaceholder")}
+            className="h-11 bg-card pl-9" />
+        </div>
       </div>
-
-      <Input type="search" value={query} onChange={event => setQuery(event.target.value)}
-        placeholder={t("categories.filterPlaceholder")} aria-label={t("categories.filterPlaceholder")}
-        className="min-h-10 max-w-md" />
       {visibleCategories.length === 0 && <p role="status">{t("categories.noMatch")}</p>}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-x-3">
         {visibleCategories.map(([category, count]) => {
-          const meta = getCategoryMeta(category);
-          const Icon = meta.icon;
           const name = getMajorCategoryName(category, locale);
 
           return (
-            <Card
+            <button
               key={category}
-              className="cursor-pointer transition-all duration-200 hover:shadow-card-hover hover:ring-primary/30 group h-full"
+              type="button"
+              onClick={() => onCategorySelect(category)}
+              className="group flex min-h-14 items-center gap-3 rounded-lg border bg-card px-3 py-2 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <CardContent className="h-full p-0">
-                <button type="button" className="flex h-full w-full flex-col rounded-xl p-4 text-left" onClick={() => onCategorySelect(category)}>
-                <div className="flex items-start gap-3">
-                  <div
-                    className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105",
-                      meta.bgClass
-                    )}
-                  >
-                    <Icon className={cn("h-5 w-5", meta.accentClass)} />
-                  </div>
-                  <p
-                    className="min-w-0 break-words pt-1.5 font-headline text-sm font-semibold leading-snug lg:text-[0.9375rem]"
-                    title={name}
-                  >
-                    {name}
-                  </p>
-                </div>
-                <p className="mt-auto pl-[52px] pt-2 text-sm text-muted-foreground">
-                  <span className="tabular-nums">{count}</span> {t("categories.journals")}
-                </p>
-                </button>
-              </CardContent>
-            </Card>
+              <span className="min-w-0 flex-1 text-[0.9375rem] font-medium leading-snug [overflow-wrap:anywhere] group-hover:text-primary">
+                {name}
+              </span>
+              <span className="shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+                {count} <span className="sr-only">{t("categories.journals")}</span>
+              </span>
+            </button>
           );
         })}
       </div>

@@ -32,7 +32,7 @@ import {
   deriveListNameFromFilename,
   groupImportRowsByListName,
   resolveUniqueListName,
-  sanitizeCsvFilename,
+  journalCsvFilename,
   type ParsedImportRow,
 } from "@/lib/favorites-csv";
 import { usePartitionTerminology } from "@/hooks/use-partition-terminology";
@@ -62,7 +62,7 @@ export default function FavoritesContent({ onJournalListSelect, allFavorites, jo
     const { user, isUserLoading, firestore } = useFirebase();
     const { t, locale } = useTranslation();
     const { toast } = useToast();
-    const { exportPartitionHeader, hasPartition } = usePartitionTerminology();
+    const { exportPartitionHeader, hasPartition, editionLabel } = usePartitionTerminology();
     const [deleteDialogState, setDeleteDialogState] = useState<{open: boolean, listId: string, listName: string}>({open: false, listId: '', listName: ''});
     const [renameDialogState, setRenameDialogState] = useState<{open: boolean, listId: string, listName: string}>({open: false, listId: '', listName: ''});
     const [isCreateListDialogOpen, setIsCreateListDialogOpen] = useState(false);
@@ -180,6 +180,7 @@ export default function FavoritesContent({ onJournalListSelect, allFavorites, jo
         const exportOptions = {
             hasPartition,
             partitionHeader: exportPartitionHeader,
+            editionLabel,
             includeListName: true,
             locale,
         };
@@ -212,7 +213,7 @@ export default function FavoritesContent({ onJournalListSelect, allFavorites, jo
             return;
         }
 
-        triggerCsvDownload(rows, `${sanitizeCsvFilename("All-Favorites")}.csv`);
+        triggerCsvDownload(rows, journalCsvFilename("All-Favorites", editionLabel));
     };
 
     const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -225,7 +226,7 @@ export default function FavoritesContent({ onJournalListSelect, allFavorites, jo
             header: true,
             skipEmptyLines: true,
             complete: async (results) => {
-                const fallbackListName = deriveListNameFromFilename(file.name);
+                const fallbackListName = deriveListNameFromFilename(file.name, results.meta.fields?.includes("JCR Edition"));
                 const groups = groupImportRowsByListName(
                     results.data as ParsedImportRow[],
                     fallbackListName

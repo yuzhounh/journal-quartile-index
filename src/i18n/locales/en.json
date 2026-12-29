@@ -1,5 +1,9 @@
 {
     "nav": {
+        "openMenu": "Open menu",
+        "closeMenu": "Close menu",
+        "edition": "Data edition",
+        "navigation": "Navigation",
         "search": "Search",
         "browse": "Browse",
         "favorites": "Favorites",
@@ -42,6 +46,7 @@
         "pages": "pages"
     },
     "journal": {
+        "titleColumn": "Journal title",
         "back": "Back to list",
         "favorite": "Add to favorites",
         "unfavorite": "Remove from favorites",

@@ -1,5 +1,9 @@
 {
     "nav": {
+        "openMenu": "打开菜单",
+        "closeMenu": "关闭菜单",
+        "edition": "数据版本",
+        "navigation": "页面导航",
         "search": "搜索",
         "browse": "浏览",
         "favorites": "收藏",
@@ -42,6 +46,7 @@
         "pages": "页"
     },
     "journal": {
+        "titleColumn": "期刊名称",
         "back": "返回列表",
         "favorite": "添加到收藏",
         "unfavorite": "从收藏中移除",

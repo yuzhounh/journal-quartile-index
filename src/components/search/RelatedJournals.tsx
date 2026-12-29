@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import type { Journal } from "@/data/journals";
 import { Skeleton } from "@/components/ui/skeleton";
-import JournalListItem from "./JournalListItem";
+import JournalListItem, { JournalResults } from "./JournalListItem";
 import { useEdition } from "@/contexts/EditionContext";
 import { useTranslation } from "@/i18n/provider";
 import { getPrimaryIssn } from "@/lib/issn";
@@ -62,7 +62,7 @@ export default function RelatedJournals({
   }
 
   return (
-    <div className="space-y-2">
+    <JournalResults>
       {fullRelatedJournals.map((relatedJournal) => (
         <JournalListItem
           key={relatedJournal.issn}
@@ -70,6 +70,6 @@ export default function RelatedJournals({
           onClick={() => onJournalSelect(relatedJournal.journalName)}
         />
       ))}
-    </div>
+    </JournalResults>
   );
 }

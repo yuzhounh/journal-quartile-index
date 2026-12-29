@@ -29,6 +29,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     // No 'else' needed, as the default state is 'en'.
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+  }, [locale]);
+
   const t = useCallback((key: string, replacements?: { [key: string]: string | number }) => {
     const keys = key.split('.');
     let value: any = translations[locale];

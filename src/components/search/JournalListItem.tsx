@@ -4,7 +4,7 @@ import type { JcrQuartile, Journal } from "@/data/journals";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { splitIssnDisplay } from "@/lib/issn";
+import { getPrimaryIssn, splitIssnDisplay } from "@/lib/issn";
 import { useTranslation } from "@/i18n/provider";
 import { getJournalDisplayName } from "@/lib/journal-names";
 import { getJcrCategoryAssignments } from "@/lib/jcr-categories";
@@ -47,7 +47,7 @@ const IssnMetadataRow = ({
   const { print, electronic } = splitIssnDisplay(issn);
 
   return (
-    <div className="mt-1.5 flex flex-nowrap items-center gap-x-1 text-xs md:text-sm text-muted-foreground">
+    <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs sm:text-sm text-muted-foreground">
       <span className="inline-block w-[9ch] shrink-0 text-right font-code tabular-nums">
         {print}
       </span>
@@ -55,19 +55,33 @@ const IssnMetadataRow = ({
       <span className="inline-block w-[9ch] shrink-0 font-code tabular-nums">
         {electronic}
       </span>
-      <div className="flex shrink-0 items-center gap-1.5 pl-1">
-        {isOpenAccess && <Badge variant="openAccess">{t("journal.oa")}</Badge>}
-      </div>
+      {isOpenAccess && <Badge className="ml-1" variant="openAccess">{t("journal.oa")}</Badge>}
     </div>
   );
 };
+
+export function JournalResults({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const { partitionShort, hasPartition } = usePartitionTerminology();
+  return (
+    <div className="journal-results rounded-xl border bg-card text-card-foreground">
+      <div aria-hidden="true" className="journal-columns rounded-t-xl bg-muted/50 text-sm font-medium text-muted-foreground">
+        <span>{t("journal.titleColumn")}</span>
+        <span className="text-right">{t("journal.impactFactor")}</span>
+        {hasPartition && <span className="text-right">{partitionShort}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 export default function JournalListItem({ journal, category, quartile, onClick, isEditing, isSelected, onSelectionChange }: JournalListItemProps) {
   const { t } = useTranslation();
   const { partitionShort, hasPartition } = usePartitionTerminology();
 
   const assignments = getJcrCategoryAssignments(journal.jcrCategories, category, quartile);
-  const quartiles = [...new Set(assignments.map(entry => entry.quartile).filter(Boolean))].sort();
+  const quartiles = [...new Set(assignments.map(entry => entry.quartile).filter((q): q is JcrQuartile => !!q))].sort();
+  const missing = assignments.length === 0 || assignments.some(entry => !entry.quartile);
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isEditing) {
         if (e.target instanceof HTMLInputElement) return;
@@ -79,45 +93,56 @@ export default function JournalListItem({ journal, category, quartile, onClick, 
 
   return (
     <Card
-      className={cn("cursor-pointer transition-all duration-200 hover:shadow-card-hover hover:ring-primary/30", isSelected && "ring-2 ring-primary shadow-card-hover")}
+      className={cn("journal-result group cursor-pointer transition-colors hover:bg-muted/50 focus-within:bg-muted/50", isSelected && "bg-primary/10 ring-2 ring-primary hover:bg-primary/10")}
+      data-selected={isSelected || undefined}
       onClick={handleCardClick}
     >
-      <CardContent className="p-4 md:py-4 md:px-5 flex items-center gap-4">
+      <CardContent className="flex items-center gap-3 p-3 sm:px-4 sm:py-3">
         {isEditing && (
             <Checkbox
                 checked={isSelected}
+                onClick={event => event.stopPropagation()}
                 onCheckedChange={onSelectionChange}
                 className="h-5 w-5"
                 aria-label={`Select journal ${getJournalDisplayName(journal)}`}
             />
         )}
-        <div className="journal-list-layout flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-6 w-full min-w-0">
+        <div className="journal-list-layout min-w-0 flex-1">
             <div className="min-w-0 flex-1">
-              <p className="font-headline text-base md:text-lg font-semibold leading-snug truncate">{getJournalDisplayName(journal)}</p>
+              <p className="font-headline text-base font-semibold leading-snug [overflow-wrap:anywhere]">
+                {isEditing ? getJournalDisplayName(journal) : (
+                  <button
+                    type="button"
+                    data-journal-id={getPrimaryIssn(journal.issn)}
+                    className="block max-w-full scroll-mt-24 rounded text-left group-hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    title={getJournalDisplayName(journal)}
+                    onClick={(event) => { event.stopPropagation(); onClick(); }}
+                  >
+                    {getJournalDisplayName(journal)}
+                  </button>
+                )}
+              </p>
               <IssnMetadataRow
                 issn={journal.issn}
                 isOpenAccess={journal.openAccess === "是"}
               />
             </div>
 
-            <div className="journal-list-metrics flex items-center gap-0 md:items-start md:gap-10 shrink-0 md:pl-4">
-                <div className="flex flex-row items-center gap-2 w-[9.5rem] shrink-0 md:w-auto md:flex-col md:items-end md:gap-0 md:min-w-[72px]">
-                    <p className="text-[10px] md:text-xs uppercase tracking-wide text-muted-foreground font-medium leading-none md:h-4 flex items-center whitespace-nowrap">{t('journal.impactFactor')}</p>
-                    <div className="md:mt-1 h-7 flex items-center">
-                        <p className="font-headline font-semibold text-base tabular-nums leading-none">{formatImpactFactor(journal.impactFactor)}</p>
-                    </div>
-                </div>
-                <div className="flex flex-row items-center gap-2 md:flex-col md:items-end md:gap-0 md:w-[6.5rem]">
-                    {hasPartition && (
-                    <p className="text-[10px] md:text-xs uppercase tracking-wide text-muted-foreground font-medium leading-none md:h-4 flex items-center whitespace-nowrap">{partitionShort}</p>
-                    )}
-                    <div className="md:mt-1 h-7 flex items-center gap-1">
-                        {hasPartition && quartiles.slice(0, 1).map(quartile => (
-                          <Badge key={quartile} variant={getPartitionBadgeVariant(quartile ?? "")} className="text-sm px-2 py-0.5">{quartile}</Badge>
-                        ))}
-                    </div>
-                </div>
+            <div className="journal-metric">
+              <span className="text-xs text-muted-foreground">{t("journal.impactFactor")}</span>
+              <span className="font-headline text-lg font-semibold tabular-nums">{formatImpactFactor(journal.impactFactor) || "—"}</span>
             </div>
+            {hasPartition && (
+              <div className="journal-metric text-right">
+                <span className="text-xs text-muted-foreground">{partitionShort}</span>
+                <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-1">
+                  {quartiles.map(q => (
+                    <Badge key={q} variant={getPartitionBadgeVariant(q)} className="min-w-[1.625rem] justify-center px-0.5 tabular-nums sm:min-w-8 sm:px-1.5">{q}</Badge>
+                  ))}
+                  {missing && <span className="text-xs leading-none text-muted-foreground" title={t("stats.partitionUnavailable")}>—<span className="sr-only">{t("stats.partitionUnavailable")}</span></span>}
+                </div>
+              </div>
+            )}
         </div>
       </CardContent>
     </Card>

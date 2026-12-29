@@ -206,7 +206,7 @@ export default function JournalHistoryDialog({
       <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-3xl grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto overflow-x-hidden p-4 sm:gap-4 sm:p-6">
         <DialogHeader className="pr-6">
           <DialogTitle className="text-left text-lg">{t("journal.historyTitle")}</DialogTitle>
-          <DialogDescription className="line-clamp-2">
+          <DialogDescription className="text-left [overflow-wrap:anywhere]">
             {getJournalDisplayName(journal)}
           </DialogDescription>
         </DialogHeader>
